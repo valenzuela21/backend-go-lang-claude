@@ -39,6 +39,33 @@ La implementación inicial priorizará Go, PostgreSQL y TimescaleDB.
 
 Las demás tecnologías se incorporarán según las necesidades y fases del proyecto.
 
+
+### 3.1 Fuentes de referencia
+
+Utiliza los siguientes documentos como fuente de información:
+
+| Documento | Propósito |
+|---|---|
+| docs/architecture/ | Arquitectura del sistema |
+| docs/database/ | Diseño y gestión de bases de datos |
+| docs/development/ | Estándares de desarrollo |
+| docs/references/ | Documentación técnica externa |
+| docs/requirements/ | Requisitos funcionales y reglas de negocio |
+
+Si existen contradicciones, informa antes de tomar una decisión.
+
+### 3.2 Reglas de desarrollo
+
+- Código limpio.
+- Arquitectura mantenible.
+- Seguridad.
+- Escalabilidad.
+- Buenas prácticas de Go.
+- Pruebas automatizadas.
+- Documentación técnica.
+- Separación de responsabilidades.
+- Manejo adecuado de errores.
+
 ## 4. Módulos principales que debe tener el api
 
 ### 4.1 Autenticación y usuarios
