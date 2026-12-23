@@ -40,3 +40,24 @@ Antes de agregar paquetes, verificar compatibilidad con la versión de Go del pr
 ## 6. Dependencias
 
 Registrar las librerías externas aprobadas, su propósito y versión cuando corresponda.
+
+### Dependencias directas aprobadas
+
+| Librería | Versión | Propósito |
+|---|---|---|
+| `github.com/jackc/pgx/v5` | v5.13.0 | Driver de PostgreSQL y pool de conexiones (`pgxpool`). Consultas parametrizadas. |
+| `github.com/golang-jwt/jwt/v5` | v5.4.0 | Emisión y validación de tokens JWT (HS256). |
+| `golang.org/x/crypto` | v0.62.0 | `bcrypt` para el hashing de contraseñas. |
+| `github.com/google/uuid` | v1.6.0 | Generación de identificadores UUID en el dominio. |
+
+Decisiones deliberadas:
+
+- **Sin framework web.** El enrutamiento usa `net/http` con los patrones de
+  método y ruta disponibles desde Go 1.22 (`"GET /api/v1/vehicles/{id}"`).
+- **Sin ORM.** El SQL se escribe a mano con consultas parametrizadas, según
+  `docs/database/postgresql.md`.
+- **Sin librería de `.env`.** El parser vive en `internal/platform/config`.
+- **Sin librería de logging.** Se usa `log/slog` de la biblioteca estándar.
+
+Antes de añadir una dependencia nueva: justificarla, verificar compatibilidad
+con la versión de Go de `go.mod` y registrarla en esta tabla.

@@ -1,0 +1,18 @@
+# Entorno local (nunca versionar credenciales reales)
+.env
+.env.local
+.env.*.local
+
+# Binarios y artefactos de build
+/bin/
+/api
+/cmd/api/api
+*.exe
+*.test
+*.out
+coverage.out
+coverage.html
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
