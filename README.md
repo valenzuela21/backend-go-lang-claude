@@ -1,108 +1,328 @@
-# Go Clean Architecture
-Example that shows core principles of the Clean Architecture in Golang projects .
+# Fleet Monitoring Platform
 
-## <a href="https://www.zhashkevych.com/clean-architecture">Blog Post</a>
+## 1. Descripción del proyecto
 
-## Rules of Clean Architecture by Uncle Bob:
-- Independent of Frameworks. The architecture does not depend on the existence of some library of feature laden software. This allows you to use such frameworks as tools, rather than having to cram your system into their limited constraints.
-- Testable. The business rules can be tested without the UI, Database, Web Server, or any other external element.
-- Independent of UI. The UI can change easily, without changing the rest of the system. A Web UI could be replaced with a console UI, for example, without changing the business rules.
-- Independent of Database. You can swap out Oracle or SQL Server, for Mongo, BigTable, CouchDB, or something else. Your business rules are not bound to the database.
-- Idependent of any external agency. In fact your business rules simply don’t know anything at all about the outside world.
+Tu misión es diseñar y desarrollar un MVP funcional de un API **Portal Corporativo para el Monitoreo de Flotas**, una plataforma tecnológica orientada a la administración, supervisión y monitoreo de vehículos en tiempo real.
 
-More on topic can be found <a href="https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html">here</a>.
+El API REST permitirá a las empresas gestionar sus flotas, visualizar ubicaciones GPS, consultar recorridos históricos, monitorear telemetría, administrar conductores, recibir alertas y generar reportes operativos.
 
-### Project Description&Structure:
-REST API with custom JWT-based authentication system. Core functionality is about creating and managing bookmarks (Simple clone of <a href="https://app.getpocket.com/">Pocket</a>).
+La solución debe diseñarse con una arquitectura moderna, modular, segura y escalable, preparada para procesar grandes volúmenes de información y permitir futuras expansiones.
 
-#### Structure:
-4 Domain layers:
+El proyecto debe desarrollarse de manera incremental, priorizando primero un MVP funcional y posteriormente incorporando capacidades avanzadas.
 
-- Models layer
-- Repository layer
-- UseCase layer
-- Delivery layer
+## 2. Objetivos principales
 
-## API:
+- Centralizar la administración de flotas vehiculares.
+- Monitorear vehículos en tiempo real.
+- Recibir y procesar información GPS.
+- Almacenar grandes volúmenes de telemetría.
+- Consultar recorridos e históricos.
+- Gestionar empresas, vehículos y conductores.
+- Generar alertas automáticas.
+- Proporcionar información para la toma de decisiones.
+- Construir una arquitectura preparada para escalar.
 
-### POST /auth/sign-up
+## 3. Stack tecnológico
 
-Creates new user
+La plataforma utilizará las siguientes tecnologías:
 
-##### Example Input:
+| Capa | Tecnología |
+|---|---|
+| Backend principal | Go |
+| Mensajería y eventos | Apache Kafka |
+| Base de datos transaccional | PostgreSQL |
+| Series temporales | TimescaleDB |
+| Infraestructura | AWS |
+| Contenedores | Docker |
+
+La implementación inicial priorizará Go, PostgreSQL y TimescaleDB.
+
+Las demás tecnologías se incorporarán según las necesidades y fases del proyecto.
+
+## 4. Módulos principales que debe tener el api
+
+### 4.1 Autenticación y usuarios
+- Inicio de sesión.
+- Gestión de usuarios.
+- Roles y permisos.
+- Recuperación de contraseñas.
+- Control de acceso.
+
+### 4.2 Gestión de empresas
+- Registro de empresas.
+- Administración de organizaciones.
+- Configuración de empresas.
+- Aislamiento de información por organización.
+
+### 4.3 Gestión de flotas
+- Crear y administrar flotas.
+- Asociar vehículos.
+- Consultar información.
+- Filtrar vehículos por flota.
+
+### 4.4 Gestión de vehículos
+- Registro de vehículos.
+- Edición de información.
+- Asociación de dispositivos GPS.
+- Estado operativo.
+- Historial de asignaciones.
+
+### 4.5 Gestión de conductores
+- Registro de conductores.
+- Actualización de información.
+- Asociación con vehículos.
+- Historial de asignaciones.
+
+### 4.6 Monitoreo GPS
+- Visualización de vehículos en mapa.
+- Última ubicación conocida.
+- Latitud y longitud.
+- Velocidad.
+- Dirección de desplazamiento.
+- Estado de ignición.
+- Historial de recorridos.
+
+### 4.7 Telemetría
+- Recepción de eventos GPS.
+- Procesamiento de información.
+- Almacenamiento temporal.
+- Consulta de históricos.
+- Procesamiento de grandes volúmenes de datos.
+
+### 4.8 Alertas
+- Exceso de velocidad.
+- Vehículos sin comunicación.
+- Entrada y salida de geocercas.
+- Eventos de ignición.
+- Alertas configurables.
+
+### 4.9 Reportes
+- Distancia recorrida.
+- Tiempo de conducción.
+- Tiempo detenido.
+- Velocidad promedio.
+- Historial de recorridos.
+- Estadísticas por vehículo y flota.
+
+## 5. Arquitectura general
+
+La plataforma seguirá una arquitectura modular, separando responsabilidades entre frontend, backend, persistencia, mensajería y analítica.
+
+### Flujo de información
+
+1. Los dispositivos GPS generan información.
+2. El backend recibe los eventos.
+3. Kafka distribuye los mensajes cuando se habilite la infraestructura de eventos.
+4. Los consumidores procesan la telemetría.
+5. TimescaleDB almacena las series temporales.
+6. PostgreSQL almacena información transaccional.
+7. Apache Druid permitirá consultas analíticas avanzadas.
+8. Las APIs exponen la información al frontend.
+9. Los usuarios consultan y monitorean sus flotas.
+
+## 6. Arquitectura del backend Go
+
+El backend debe utilizar una arquitectura modular y mantenible, basada en separación de responsabilidades.
+
+Principales capas:
+
+- Domain.
+- Application.
+- Infrastructure.
+- Interfaces.
+
+Responsabilidades:
+
+- Exponer APIs REST.
+- Gestionar reglas de negocio.
+- Administrar usuarios y permisos.
+- Gestionar vehículos y flotas.
+- Recibir información GPS.
+- Procesar telemetría.
+- Integrarse con bases de datos.
+- Integrarse con servicios externos.
+
+Consultar `docs/architecture/backend-architecture.md` para los detalles.
+
+## 7. Base de datos
+
+### PostgreSQL
+
+Almacenará información transaccional:
+
+- Empresas.
+- Usuarios.
+- Roles.
+- Permisos.
+- Vehículos.
+- Conductores.
+- Flotas.
+- Dispositivos GPS.
+- Configuraciones.
+- Registros administrativos.
+
+### TimescaleDB
+
+Almacenará información temporal:
+
+- Coordenadas GPS.
+- Velocidad.
+- Dirección.
+- Kilometraje.
+- Estado de ignición.
+- Telemetría.
+- Historial de ubicaciones.
+
+Consultar `docs/architecture/database-architecture.md`.
+
+## 8. Seguridad
+
+La plataforma debe implementar:
+
+- Autenticación segura.
+- Autorización por roles.
+- Aislamiento multiempresa.
+- Validación de datos.
+- Protección de APIs.
+- Consultas parametrizadas.
+- Gestión segura de credenciales.
+- Auditoría de operaciones críticas.
+- Cifrado en tránsito.
+
+## 9. Reglas de desarrollo
+
+- Desarrollo incremental.
+- Código limpio.
+- Arquitectura mantenible.
+- Principios SOLID cuando corresponda.
+- Buenas prácticas de Go.
+- Separación de responsabilidades.
+- Manejo explícito de errores.
+- Pruebas automatizadas.
+- Documentación técnica.
+- No agregar dependencias innecesarias.
+
+No implementar todo el proyecto en un solo paso.
+
+Antes de modificar código, analizar el repositorio y consultar la documentación relacionada.
+
+## 10. Fases de desarrollo
+
+### Fase 1. Fundamentos
+- Estructura del proyecto Go.
+- Configuración de variables de entorno.
+- Conexión PostgreSQL.
+- Sistema de migraciones.
+- Health checks.
+- Logging.
+- Manejo centralizado de errores.
+
+### Fase 2. Autenticación y usuarios
+- Registro de usuarios.
+- Inicio de sesión.
+- JWT.
+- Roles y permisos.
+- Multiempresa.
+
+### Fase 3. Gestión de flotas
+- Empresas.
+- Flotas.
+- Vehículos.
+- Conductores.
+- Dispositivos GPS.
+
+### Fase 4. Telemetría GPS
+- Modelo de telemetría.
+- Integración TimescaleDB.
+- Recepción de ubicaciones.
+- Consulta de última ubicación.
+- Historial de recorridos.
+
+### Fase 5. Monitoreo
+- APIs de monitoreo.
+- Estado de vehículos.
+- Consulta de posiciones.
+- Visualización en tiempo real.
+
+### Fase 6. Eventos y alertas
+- Integración Kafka.
+- Procesamiento de eventos.
+- Alertas automáticas.
+- Detección de anomalías.
+
+### Fase 7. Reportes y optimización
+- Consultas históricas.
+- Estadísticas.
+- Optimización de consultas.
+- Pruebas de rendimiento.
+
+### Fase 8. Infraestructura
+- Docker.
+- AWS.
+- CI/CD.
+- Observabilidad.
+- Preparación para producción.
+
+## 11. Pruebas y calidad
+
+Cada funcionalidad debe contar con pruebas según su complejidad.
+
+Comandos principales:
+
+```bash
+go test ./...
+go test -race ./...
+go test -cover ./...
+go vet ./...
 ```
-{
-	"username": "UncleBob",
-	"password": "cleanArch"
-} 
+
+No considerar una funcionalidad terminada sin validar su funcionamiento.
+
+## 12. Documentación
+
+La documentación técnica se encuentra organizada en:
+
+```text
+docs/
+├── architecture/
+├── database/
+├── development/
+├── references/
+└── requirements/
 ```
 
+Consultar los documentos correspondientes antes de desarrollar cada funcionalidad.
 
-### POST /auth/sign-in
+## 13. Criterios de finalización del MVP
 
-Request to get JWT Token based on user credentials
+El MVP deberá permitir:
 
-##### Example Input:
-```
-{
-	"username": "UncleBob",
-	"password": "cleanArch"
-} 
-```
+- Autenticarse en la plataforma.
+- Administrar empresas y flotas.
+- Registrar vehículos y conductores.
+- Registrar dispositivos GPS.
+- Recibir información de ubicación.
+- Almacenar telemetría en TimescaleDB.
+- Consultar la última ubicación de los vehículos.
+- Consultar recorridos históricos.
+- Visualizar vehículos en un mapa.
+- Gestionar estados básicos y alertas.
 
-##### Example Response:
-```
-{
-	"token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE1NzEwMzgyMjQuNzQ0MzI0MiwidXNlciI6eyJJRCI6IjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsIlVzZXJuYW1lIjoiemhhc2hrZXZ5Y2giLCJQYXNzd29yZCI6IjQyODYwMTc5ZmFiMTQ2YzZiZDAyNjlkMDViZTM0ZWNmYmY5Zjk3YjUifX0.3dsyKJQ-HZJxdvBMui0Mzgw6yb6If9aB8imGhxMOjsk"
-} 
-```
+## 14. Entregables por tarea
 
-### POST /api/bookmarks
+Al finalizar cada tarea, informar obligatoriamente:
 
-Creates new bookmark
+1. Archivos creados.
+2. Archivos modificados.
+3. Funcionalidades implementadas.
+4. Dependencias agregadas.
+5. Pruebas ejecutadas.
+6. Resultados de las pruebas.
+7. Pendientes.
+8. Decisiones técnicas.
 
-##### Example Input:
-```
-{
-	"url": "https://github.com/zhashkevych/go-clean-architecture",
-	"title": "Go Clean Architecture example"
-} 
-```
+## 15. Objetivo final
 
-### GET /api/bookmarks
+Construir una api corporativa de monitoreo de flotas que sirva como base para una solución empresarial, con capacidad de procesar telemetría a gran escala, administrar múltiples organizaciones y ofrecer información operativa en tiempo real.
 
-Returns all user bookmarks
-
-##### Example Response:
-```
-{
-	"bookmarks": [
-            {
-                "id": "5da2d8aae9b63715ddfae856",
-                "url": "https://github.com/zhashkevych/go-clean-architecture",
-                "title": "Go Clean Architecture example"
-            }
-    ]
-} 
-```
-
-### DELETE /api/bookmarks
-
-Deletes bookmark by ID:
-
-##### Example Input:
-```
-{
-	"id": "5da2d8aae9b63715ddfae856"
-} 
-```
-## Structure
-Reference file references/estructure.md
-
-## Requirements
-- go 1.13
-- docker & docker-compose
-
-## Run Project
-
-Use ```make run``` to build and run docker containers with application itself and mongodb instance
+**Prioridad principal: construir primero un MVP funcional, estable y bien documentado antes de incorporar funcionalidades avanzadas.**
