@@ -19,7 +19,7 @@ type Server struct {
 	tokens      tokenParser
 	pingTimeout time.Duration
 	maxBody     int64
-	corsOrigins []string
+	cors        corsPolicy
 }
 
 // Deps son las dependencias necesarias para construir el servidor HTTP.
@@ -33,6 +33,10 @@ type Deps struct {
 	PingTimeout time.Duration
 	MaxBodyByte int64
 	CORSOrigins []string
+	// CORSAllowCredentials habilita cookies entre origenes.
+	CORSAllowCredentials bool
+	// CORSAllowPrivateNetwork responde el preflight de Private Network Access.
+	CORSAllowPrivateNetwork bool
 }
 
 // NewServer construye el servidor HTTP con valores por defecto razonables.
@@ -55,7 +59,11 @@ func NewServer(d Deps) *Server {
 		tokens:      d.Tokens,
 		pingTimeout: d.PingTimeout,
 		maxBody:     d.MaxBodyByte,
-		corsOrigins: d.CORSOrigins,
+		cors: corsPolicy{
+			AllowedOrigins:      d.CORSOrigins,
+			AllowCredentials:    d.CORSAllowCredentials,
+			AllowPrivateNetwork: d.CORSAllowPrivateNetwork,
+		},
 	}
 }
 
@@ -99,7 +107,7 @@ func (s *Server) Handler() http.Handler {
 		withLogging(s.logger),
 		withJSONErrorPages(),
 		withSecurityHeaders(),
-		withCORS(s.corsOrigins),
+		withCORS(s.cors),
 		withBodyLimit(s.maxBody),
 	)
 }

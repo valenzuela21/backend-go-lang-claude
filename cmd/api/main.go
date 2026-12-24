@@ -92,6 +92,9 @@ func run() error {
 		PingTimeout: cfg.DB.PingTimeout,
 		MaxBodyByte: cfg.HTTP.MaxBodyBytes,
 		CORSOrigins: cfg.CORS.AllowedOrigins,
+
+		CORSAllowCredentials:    cfg.CORS.AllowCredentials,
+		CORSAllowPrivateNetwork: cfg.CORS.AllowPrivateNetwork,
 	})
 
 	srv := &http.Server{

@@ -24,7 +24,9 @@ type apiFixture struct {
 	health   *testsupport.HealthChecker
 }
 
-func newAPIFixture(t *testing.T) *apiFixture {
+// newAPIFixture construye la api con repositorios en memoria. Los opts
+// permiten ajustar las dependencias antes de construir el servidor.
+func newAPIFixture(t *testing.T, opts ...func(*httpapi.Deps)) *apiFixture {
 	t.Helper()
 
 	companies := testsupport.NewCompanyRepo()
@@ -35,7 +37,7 @@ func newAPIFixture(t *testing.T) *apiFixture {
 	hasher := security.NewBcryptHasher(4)
 	tokens := security.NewJWTIssuer("secreto-de-pruebas-con-mas-de-32-caracteres", "test", time.Hour)
 
-	server := httpapi.NewServer(httpapi.Deps{
+	deps := httpapi.Deps{
 		// io.Discard evita ensuciar la salida de las pruebas.
 		Logger:      slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Auth:        application.NewAuthService(companies, users, testsupport.NewTxManager(), hasher, tokens),
@@ -45,7 +47,12 @@ func newAPIFixture(t *testing.T) *apiFixture {
 		Tokens:      tokens,
 		PingTimeout: time.Second,
 		MaxBodyByte: 1 << 20,
-	})
+	}
+	for _, opt := range opts {
+		opt(&deps)
+	}
+
+	server := httpapi.NewServer(deps)
 
 	return &apiFixture{handler: server.Handler(), vehicles: vehicles, health: health}
 }
@@ -404,6 +411,7 @@ func TestRutasYCabeceras(t *testing.T) {
 	t.Run("preflight CORS", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodOptions, "/api/v1/vehicles", nil)
 		req.Header.Set("Origin", "https://portal.example.com")
+		req.Header.Set("Access-Control-Request-Method", "GET")
 		rec := httptest.NewRecorder()
 		f.handler.ServeHTTP(rec, req)
 
@@ -412,6 +420,12 @@ func TestRutasYCabeceras(t *testing.T) {
 		}
 		if rec.Header().Get("Access-Control-Allow-Origin") == "" {
 			t.Error("falta Access-Control-Allow-Origin")
+		}
+		if got := rec.Header().Get("Access-Control-Allow-Methods"); !strings.Contains(got, "PATCH") {
+			t.Errorf("Access-Control-Allow-Methods = %q", got)
+		}
+		if got := rec.Header().Get("Access-Control-Allow-Headers"); !strings.Contains(got, "Authorization") {
+			t.Errorf("Access-Control-Allow-Headers = %q", got)
 		}
 	})
 }

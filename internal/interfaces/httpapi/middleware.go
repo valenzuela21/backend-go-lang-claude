@@ -130,25 +130,65 @@ func withRecover(logger *slog.Logger) Middleware {
 	}
 }
 
+// Cabeceras que el navegador puede leer desde JavaScript. Sin esto el
+// frontend no puede correlacionar un error con el log del servidor.
+const corsExposedHeaders = "X-Request-Id"
+
+const (
+	corsAllowedMethods = "GET, POST, PATCH, DELETE, OPTIONS"
+	corsAllowedHeaders = "Authorization, Content-Type, X-Request-Id"
+	corsMaxAge         = "600"
+)
+
+// corsPolicy describe la politica de intercambio de recursos entre origenes.
+type corsPolicy struct {
+	// AllowedOrigins acepta "*" como comodin total. La coincidencia es exacta:
+	// http://localhost:5173 y http://192.168.1.10:5173 son origenes distintos.
+	AllowedOrigins []string
+	// AllowCredentials habilita el envio de cookies. La especificacion prohibe
+	// combinarlo con "*", asi que en ese caso se refleja el origen recibido.
+	AllowCredentials bool
+	// AllowPrivateNetwork responde el preflight de Private Network Access, que
+	// Chrome exige cuando una pagina publica llama a una IP privada.
+	AllowPrivateNetwork bool
+}
+
 // withCORS aplica la politica de origenes permitidos.
-func withCORS(allowed []string) Middleware {
-	allowAll := slices.Contains(allowed, "*")
+//
+// Las cabeceras se escriben antes de delegar en el siguiente handler para que
+// tambien viajen en las respuestas de error: si faltan, el navegador oculta el
+// motivo real del fallo detras de un error generico de CORS.
+func withCORS(p corsPolicy) Middleware {
+	allowAll := slices.Contains(p.AllowedOrigins, "*")
+	// Con credenciales no se puede responder "*": hay que reflejar el origen.
+	echoOrigin := !allowAll || p.AllowCredentials
 
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			origin := r.Header.Get("Origin")
 
-			if origin != "" && (allowAll || slices.Contains(allowed, origin)) {
-				if allowAll {
-					w.Header().Set("Access-Control-Allow-Origin", "*")
-				} else {
-					w.Header().Set("Access-Control-Allow-Origin", origin)
-					w.Header().Set("Access-Control-Allow-Credentials", "true")
-					w.Header().Add("Vary", "Origin")
+			if origin != "" {
+				// La respuesta depende del origen, incluso para negarla.
+				w.Header().Add("Vary", "Origin")
+
+				if allowAll || slices.Contains(p.AllowedOrigins, origin) {
+					if echoOrigin {
+						w.Header().Set("Access-Control-Allow-Origin", origin)
+					} else {
+						w.Header().Set("Access-Control-Allow-Origin", "*")
+					}
+					if p.AllowCredentials {
+						w.Header().Set("Access-Control-Allow-Credentials", "true")
+					}
+					w.Header().Set("Access-Control-Expose-Headers", corsExposedHeaders)
+					w.Header().Set("Access-Control-Allow-Methods", corsAllowedMethods)
+					w.Header().Set("Access-Control-Allow-Headers", corsAllowedHeaders)
+					w.Header().Set("Access-Control-Max-Age", corsMaxAge)
+
+					if p.AllowPrivateNetwork && r.Header.Get("Access-Control-Request-Private-Network") == "true" {
+						w.Header().Set("Access-Control-Allow-Private-Network", "true")
+					}
 				}
-				w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
-				w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Request-Id")
-				w.Header().Set("Access-Control-Max-Age", "600")
 			}
 
 			if r.Method == http.MethodOptions {

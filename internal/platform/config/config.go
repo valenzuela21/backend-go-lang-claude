@@ -67,8 +67,20 @@ type JWT struct {
 }
 
 // CORS contiene la politica de origenes permitidos.
+//
+// La coincidencia de origenes es exacta, sin comodines parciales: un frontend
+// de desarrollo abierto desde otro equipo de la red es un origen distinto al
+// de localhost y debe listarse aparte
+// (por ejemplo http://localhost:5173,http://192.168.1.10:5173).
 type CORS struct {
 	AllowedOrigins []string
+	// AllowCredentials habilita cookies entre origenes. Requiere una lista
+	// explicita de origenes: la especificacion prohibe credenciales con "*".
+	AllowCredentials bool
+	// AllowPrivateNetwork responde el preflight de Private Network Access que
+	// Chrome exige al llamar a una IP privada desde una pagina publica. Por
+	// defecto solo se habilita fuera de produccion.
+	AllowPrivateNetwork bool
 }
 
 // Load lee el archivo .env (si existe) y construye la configuracion.
@@ -102,9 +114,14 @@ func Load(envFile string) (*Config, error) {
 			TTL:    getDuration("JWT_TTL", 24*time.Hour),
 		},
 		CORS: CORS{
-			AllowedOrigins: getList("CORS_ALLOWED_ORIGINS", []string{"*"}),
+			AllowedOrigins:   getList("CORS_ALLOWED_ORIGINS", []string{"*"}),
+			AllowCredentials: getBool("CORS_ALLOW_CREDENTIALS", false),
 		},
 	}
+
+	// El preflight de red privada se habilita por defecto solo fuera de
+	// produccion, donde el frontend suele consumir la api por la IP de la LAN.
+	cfg.CORS.AllowPrivateNetwork = getBool("CORS_ALLOW_PRIVATE_NETWORK", !cfg.App.IsProduction())
 
 	if err := cfg.validate(); err != nil {
 		return nil, err
@@ -215,6 +232,15 @@ func getInt(key string, fallback int) int {
 	if v, ok := os.LookupEnv(key); ok {
 		if n, err := strconv.Atoi(strings.TrimSpace(v)); err == nil {
 			return n
+		}
+	}
+	return fallback
+}
+
+func getBool(key string, fallback bool) bool {
+	if v, ok := os.LookupEnv(key); ok {
+		if b, err := strconv.ParseBool(strings.TrimSpace(v)); err == nil {
+			return b
 		}
 	}
 	return fallback

@@ -184,3 +184,80 @@ func TestLoadProduccionValida(t *testing.T) {
 		t.Errorf("Addr() = %q, se esperaba :8080", cfg.HTTP.Addr())
 	}
 }
+
+func TestLoadCORSPorDefecto(t *testing.T) {
+	// Sin t.Parallel: Load escribe variables de entorno del proceso.
+	unset(t, "CORS_ALLOW_CREDENTIALS", "CORS_ALLOW_PRIVATE_NETWORK")
+
+	cfg, err := config.Load(filepath.Join(t.TempDir(), "no-existe.env"))
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+
+	if cfg.CORS.AllowCredentials {
+		t.Error("AllowCredentials deberia ser false por defecto")
+	}
+	// En desarrollo el frontend suele consumir la api por la IP de la LAN.
+	if !cfg.CORS.AllowPrivateNetwork {
+		t.Error("AllowPrivateNetwork deberia ser true fuera de produccion")
+	}
+}
+
+func TestLoadCORSRedPrivadaSegunEntorno(t *testing.T) {
+	cases := []struct {
+		name     string
+		appEnv   string
+		override string
+		want     bool
+	}{
+		{name: "desarrollo por defecto", appEnv: "development", want: true},
+		{name: "produccion por defecto", appEnv: "production", want: false},
+		{name: "desarrollo desactivado", appEnv: "development", override: "false", want: false},
+		{name: "produccion activado", appEnv: "production", override: "true", want: true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("APP_ENV", tc.appEnv)
+			// Valores validos para que produccion supere la validacion.
+			t.Setenv("JWT_SECRET", strings.Repeat("x", 40))
+			t.Setenv("DATABASE_URL", "postgres://localhost/fleet")
+			t.Setenv("CORS_ALLOWED_ORIGINS", "https://portal.example.com")
+
+			if tc.override == "" {
+				unset(t, "CORS_ALLOW_PRIVATE_NETWORK")
+			} else {
+				t.Setenv("CORS_ALLOW_PRIVATE_NETWORK", tc.override)
+			}
+
+			cfg, err := config.Load(filepath.Join(t.TempDir(), "no-existe.env"))
+			if err != nil {
+				t.Fatalf("Load: %v", err)
+			}
+			if cfg.CORS.AllowPrivateNetwork != tc.want {
+				t.Errorf("AllowPrivateNetwork = %v, se esperaba %v", cfg.CORS.AllowPrivateNetwork, tc.want)
+			}
+		})
+	}
+}
+
+func TestLoadCORSCredenciales(t *testing.T) {
+	t.Setenv("CORS_ALLOW_CREDENTIALS", "true")
+
+	cfg, err := config.Load(filepath.Join(t.TempDir(), "no-existe.env"))
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if !cfg.CORS.AllowCredentials {
+		t.Error("AllowCredentials deberia ser true")
+	}
+}
+
+// unset limpia variables de entorno y las restaura al terminar la prueba.
+func unset(t *testing.T, keys ...string) {
+	t.Helper()
+	for _, k := range keys {
+		t.Setenv(k, "")
+		os.Unsetenv(k)
+	}
+}
